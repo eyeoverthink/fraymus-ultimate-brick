@@ -267,6 +267,40 @@ public final class UltimateBrick {
                 System.arraycopy(right, 0, buf, 1 + left.length, right.length);
                 return sha256(buf);
             }
+
+            /**
+             * RFC 6962 Merkle Tree Hash (section 2.1) built from merkleLeaf/merkleParent:
+             * an odd node is carried up, never paired with a copy of itself.
+             * Empty list = SHA-256 of nothing. Same bytes as JS merkleTreeHashSha256.
+             */
+            public static byte[] merkleTreeHash(List<byte[]> leaves) {
+                if (leaves.isEmpty()) return sha256(new byte[0]);
+                List<byte[]> level = new ArrayList<>();
+                for (byte[] leaf : leaves) level.add(merkleLeaf(leaf));
+                while (level.size() > 1) {
+                    List<byte[]> next = new ArrayList<>();
+                    for (int i = 0; i + 1 < level.size(); i += 2) next.add(merkleParent(level.get(i), level.get(i + 1)));
+                    if (level.size() % 2 == 1) next.add(level.get(level.size() - 1));
+                    level = next;
+                }
+                return level.get(0);
+            }
+
+            /** RFC 6962 SHA-256 Merkle root over data split into leafSize-byte leaves; same as JS merkleRootSha256. */
+            public static byte[] merkleRootSha256(byte[] data, int leafSize) {
+                if (leafSize < 1) throw new IllegalArgumentException("leafSize must be positive");
+                List<byte[]> leaves = new ArrayList<>();
+                for (int i = 0; i < data.length; i += leafSize) {
+                    leaves.add(Arrays.copyOfRange(data, i, Math.min(data.length, i + leafSize)));
+                }
+                return merkleTreeHash(leaves);
+            }
+
+            public static String hex(byte[] b) {
+                StringBuilder sb = new StringBuilder(b.length * 2);
+                for (byte x : b) sb.append(String.format("%02x", x & 0xFF));
+                return sb.toString();
+            }
         }
 
         public static final class Wasm {
@@ -418,7 +452,7 @@ public final class UltimateBrick {
     }
 
     public static RouteResult execute(String intent, Map<String, Object> opts) {
-        long seed = opts.containsKey("seed") ? (Long) opts.get("seed") : SEED_DEFAULT;
+        long seed = opts.get("seed") instanceof Number n ? n.longValue() : SEED_DEFAULT;
         RouteResult rr = route(intent, seed);
         byte[] code = new byte[]{(byte) 0xB8, 0x0A, 0x00, 0x00, 0x00, 0x05, 0x05, 0x00, 0x00, 0x00, (byte) 0xC3};
         String glyph = ZeroProtocol.encodeGlyph("🧠", code);
@@ -441,5 +475,6 @@ public final class UltimateBrick {
         System.out.println("Route: " + r.routing + " domains=" + Arrays.toString(r.domains));
         System.out.println("Glyph codePoints=" + r.glyph.codePoints().count() + " decoded=" + r.decoded.length + " EAX=" + r.eax + " verified=" + r.verified);
         System.out.println("WASM bytes=" + r.wasm.length + " FNV1a-64 MerkleRoot=0x" + String.format("%016x", r.merkleRoot));
+        System.out.println("SHA-256 RFC6962 MerkleRoot(leaf=32)=" + FaceRoundtrip.DNA.hex(FaceRoundtrip.DNA.merkleRootSha256(r.wasm, 32)));
     }
 }
