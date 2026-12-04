@@ -1,0 +1,47 @@
+{
+  "name": "@eyeoverthink/fraymus-ultimate-brick",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Hardened Java 17+ (com.fraymus.metal.UltimateBrick) and JS ESM bare-metal toolkit: lossless 256-codepoint Variation-Selector glyph codec, bounds-checked x86 mini-VM, FNV-1a 64 Merkle prover, and WebAssembly.validate-verified custom-section emitter.",
+  "license": "Apache-2.0",
+  "main": "./src/ultimate-brick.js",
+  "types": "./src/ultimate-brick.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/ultimate-brick.d.ts",
+      "import": "./src/ultimate-brick.js"
+    }
+  },
+  "files": [
+    "src/",
+    "java/com/fraymus/metal/UltimateBrick.java",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "x86-vm",
+    "variation-selectors",
+    "wasm",
+    "merkle-tree",
+    "fnv1a",
+    "java",
+    "zero-dependency"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/eyeoverthink/fraymus-ultimate-brick.git"
+  },
+  "homepage": "https://eyeoverthink.github.io/fraymus-ultimate-brick/",
+  "bugs": {
+    "url": "https://github.com/eyeoverthink/fraymus-ultimate-brick/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "test": "node --test test/core.test.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

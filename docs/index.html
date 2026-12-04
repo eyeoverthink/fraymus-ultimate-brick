@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fraymus UltimateBrick — Lossless 256-VS Codec, x86 Mini-VM &amp; WASM Custom-Section Builder</title>
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <style>
+    :root {
+      --bg: #05080d;
+      --panel: #09121a;
+      --panel-alt: #0e1c27;
+      --border: #1a374a;
+      --accent: #00ff88;
+      --cyan: #38bdf8;
+      --text: #e4f3ff;
+      --muted: #82a4bd;
+      --mono: "JetBrains Mono", "Cascadia Code", Consolas, "Courier New", monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top right, #0e2433 0%, var(--bg) 55%);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 14px;
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    .wrap { max-width: 1060px; margin: 0 auto; padding: 24px 18px 48px; }
+    header {
+      border: 1px solid var(--border);
+      background: linear-gradient(135deg, rgba(0, 255, 136, 0.07), rgba(56, 189, 248, 0.05));
+      border-radius: 12px;
+      padding: 20px 22px;
+      margin-bottom: 18px;
+    }
+    .eyebrow { color: var(--accent); font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 6px; }
+    h1 { margin: 0 0 8px; font-size: 22px; color: #fff; }
+    .subtitle { margin: 0; color: var(--muted); font-size: 13px; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .tab-btn {
+      background: var(--panel); color: var(--muted); border: 1px solid var(--border);
+      border-radius: 8px; padding: 10px 14px; font-family: var(--mono); font-size: 13px; cursor: pointer;
+    }
+    .tab-btn[aria-selected="true"] {
+      background: rgba(0, 255, 136, 0.14); border-color: var(--accent); color: var(--accent); font-weight: 700;
+    }
+    .panel { display: none; border: 1px solid var(--border); background: var(--panel); border-radius: 12px; padding: 20px; }
+    .panel.active { display: block; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+    .card { background: var(--panel-alt); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+    .card h3 { margin: 0 0 10px; font-size: 14px; color: var(--cyan); }
+    label { display: block; font-size: 12px; color: var(--muted); margin-top: 10px; margin-bottom: 4px; }
+    input[type="text"] {
+      width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 6px; padding: 8px 10px; font-family: var(--mono); font-size: 13px;
+    }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .btn {
+      background: rgba(0, 255, 136, 0.14); color: var(--accent); border: 1px solid var(--accent);
+      border-radius: 6px; padding: 8px 14px; font-family: var(--mono); font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; margin-top: 10px; }
+    .kpi { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
+    .kpi .k { font-size: 11px; color: var(--muted); }
+    .kpi .v { font-size: 15px; font-weight: 700; color: #fff; margin-top: 2px; word-break: break-all; }
+    pre {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+      padding: 12px; overflow-x: auto; font-size: 12px; color: #c7f8e0; margin: 10px 0 0; white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="eyebrow">com.fraymus.metal • @eyeoverthink/fraymus-ultimate-brick v1.0.0</div>
+      <h1>Fraymus UltimateBrick Studio</h1>
+      <p class="subtitle">Lossless 256-codepoint Variation-Selector Codec (0..255) • Bounds-Checked x86 Mini-VM • Spec-Valid WASM Custom-Section Builder • FNV-1a 64 Merkle</p>
+    </header>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn" role="tab" id="tab-btn-x86" aria-selected="true" data-tab="x86">I. 256-VS Glyph &amp; x86 VM</button>
+      <button class="tab-btn" role="tab" id="tab-btn-wasm" aria-selected="false" data-tab="wasm">II. WASM Custom-Section Builder</button>
+      <button class="tab-btn" role="tab" id="tab-btn-merkle" aria-selected="false" data-tab="merkle">III. FNV-1a 64 Merkle &amp; 256-Byte Check</button>
+    </nav>
+
+    <section id="panel-x86" class="panel active" role="tabpanel">
+      <div class="grid-2">
+        <div class="card">
+          <h3>x86-32 Machine Code → 256-VS Glyph → VM</h3>
+          <label for="x86-hex">x86 Bytes (hex)</label>
+          <input id="x86-hex" type="text" value="B8 0A 00 00 00 05 05 00 00 00 C3">
+          <div class="row">
+            <button class="btn" id="run-x86-btn" type="button">Encode Glyph, Decode &amp; Execute</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Verified VM Execution</h3>
+          <div class="kpi-grid">
+            <div class="kpi"><div class="k">Round-Trip</div><div class="v" id="x86-roundtrip">EXACT</div></div>
+            <div class="kpi"><div class="k">EAX</div><div class="v" id="x86-eax">15</div></div>
+            <div class="kpi"><div class="k">Halted / Truncated</div><div class="v" id="x86-state">true / false</div></div>
+            <div class="kpi"><div class="k">CodePoints</div><div class="v" id="x86-cps">12</div></div>
+          </div>
+          <pre id="x86-trace"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="panel-wasm" class="panel" role="tabpanel">
+      <div class="card">
+        <h3>Spec-Valid WebAssembly 1.0 + ULEB128 Custom Sections</h3>
+        <div class="row" style="margin-top:0">
+          <button class="btn" id="build-wasm-btn" type="button">Build, Validate &amp; Instantiate WASM</button>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi"><div class="k">WebAssembly.validate</div><div class="v" id="wasm-valid">—</div></div>
+          <div class="kpi"><div class="k">Module Size</div><div class="v" id="wasm-bytes">—</div></div>
+          <div class="kpi"><div class="k">run() Export Result</div><div class="v" id="wasm-run">—</div></div>
+          <div class="kpi"><div class="k">Custom Sections</div><div class="v" id="wasm-custom">5</div></div>
+        </div>
+        <pre id="wasm-hex"></pre>
+      </div>
+    </section>
+
+    <section id="panel-merkle" class="panel" role="tabpanel">
+      <div class="card">
+        <h3>FNV-1a 64 Merkle Root &amp; Full 256-Byte Codec Audit</h3>
+        <div class="row" style="margin-top:0">
+          <button class="btn" id="run-merkle-btn" type="button">Verify All 256 Bytes &amp; FNV-1a 64 Merkle</button>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi"><div class="k">0..255 Bijection</div><div class="v" id="vs-256">—</div></div>
+          <div class="kpi"><div class="k">WASM Leaf Count (8B)</div><div class="v" id="merkle-leaves">—</div></div>
+          <div class="kpi"><div class="k">FNV-1a 64 Merkle Root</div><div class="v" id="merkle-root">—</div></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module">
+    import {
+      DEFAULT_X86_PROGRAM,
+      encodeGlyph,
+      decodeGlyph,
+      executeX86,
+      buildWasmWithCustomSections,
+      merkleRootFnv1a64
+    } from "./ultimate-brick.js";
+
+    let currentWasm = new Uint8Array(0);
+
+    const tabBtns = document.querySelectorAll(".tab-btn");
+    const panels = {
+      x86: document.getElementById("panel-x86"),
+      wasm: document.getElementById("panel-wasm"),
+      merkle: document.getElementById("panel-merkle")
+    };
+    tabBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = btn.dataset.tab;
+        tabBtns.forEach((b) => b.setAttribute("aria-selected", String(b === btn)));
+        Object.entries(panels).forEach(([k, el]) => el.classList.toggle("active", k === target));
+      });
+    });
+
+    function runX86() {
+      const hexParts = document.getElementById("x86-hex").value.trim().split(/\s+/).filter(Boolean);
+      const code = Uint8Array.from(hexParts.map((h) => Number.parseInt(h, 16) & 0xff));
+      const glyph = encodeGlyph("🧠", code);
+      const decoded = decodeGlyph(glyph);
+      let exact = decoded.length === code.length;
+      for (let i = 0; i < code.length && exact; i++) {
+        if (decoded[i] !== code[i]) exact = false;
+      }
+      const res = executeX86(decoded);
+      document.getElementById("x86-roundtrip").textContent = exact ? "EXACT" : "MISMATCH";
+      document.getElementById("x86-eax").textContent = String(res.eax);
+      document.getElementById("x86-state").textContent = `${res.halted} / ${res.truncated}`;
+      document.getElementById("x86-cps").textContent = String([...glyph].length);
+      document.getElementById("x86-trace").textContent = res.trace;
+    }
+
+    async function runWasm() {
+      currentWasm = buildWasmWithCustomSections(DEFAULT_X86_PROGRAM, {
+        "fraymus.plasmid": ">FRAYNIX_FACE_PLASMID seed=-1282928691 length=8192",
+        "fraymus.x86": DEFAULT_X86_PROGRAM,
+        "fraymus.zero_protocol": DEFAULT_X86_PROGRAM,
+        "fraymus.powder": [0x01, 0x02],
+        "fraymus.scraped_layout": "DOM|Unicode|hash|manifest|provenance"
+      });
+      const valid = WebAssembly.validate(currentWasm);
+      const { instance } = await WebAssembly.instantiate(currentWasm);
+      const runVal = instance.exports.run();
+      document.getElementById("wasm-valid").textContent = String(valid);
+      document.getElementById("wasm-bytes").textContent = `${currentWasm.length} B`;
+      document.getElementById("wasm-run").textContent = String(runVal);
+      document.getElementById("wasm-hex").textContent = Array.from(currentWasm)
+        .map((b) => b.toString(16).toUpperCase().padStart(2, "0"))
+        .join(" ");
+    }
+
+    function runMerkle() {
+      const all = new Uint8Array(256);
+      for (let i = 0; i < 256; i++) all[i] = i;
+      const g = encodeGlyph("🧠", all);
+      const dec = decodeGlyph(g);
+      let ok = dec.length === 256;
+      for (let i = 0; i < 256 && ok; i++) if (dec[i] !== i) ok = false;
+      const m = merkleRootFnv1a64(currentWasm);
+      document.getElementById("vs-256").textContent = ok ? "256 / 256 LOSSLESS" : "FAIL";
+      document.getElementById("merkle-leaves").textContent = String(m.leafCount);
+      document.getElementById("merkle-root").textContent = m.rootHex;
+    }
+
+    document.getElementById("run-x86-btn").addEventListener("click", runX86);
+    document.getElementById("build-wasm-btn").addEventListener("click", runWasm);
+    document.getElementById("run-merkle-btn").addEventListener("click", runMerkle);
+
+    runX86();
+    await runWasm();
+    runMerkle();
+  </script>
+</body>
+</html>
