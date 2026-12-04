@@ -1,8 +1,8 @@
 {
   "name": "@eyeoverthink/fraymus-ultimate-brick",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "module",
-  "description": "Hardened Java 17+ (com.fraymus.metal.UltimateBrick) and JS ESM bare-metal toolkit: lossless 256-codepoint Variation-Selector glyph codec, bounds-checked x86 mini-VM, FNV-1a 64 Merkle prover, and WebAssembly.validate-verified custom-section emitter.",
+  "description": "Hardened Java 17+ (com.fraymus.metal.UltimateBrick) and JS ESM bare-metal toolkit: lossless 256-codepoint Variation-Selector glyph codec, bounds-checked toy x86 mini-VM, RFC 6962 SHA-256 Merkle tree (plus a non-cryptographic FNV-1a 64 checksum tree), and WebAssembly.validate-verified custom-section emitter.",
   "license": "Apache-2.0",
   "main": "./src/ultimate-brick.js",
   "types": "./src/ultimate-brick.d.ts",
@@ -25,6 +25,8 @@
     "variation-selectors",
     "wasm",
     "merkle-tree",
+    "rfc6962",
+    "sha256",
     "fnv1a",
     "java",
     "zero-dependency"
@@ -41,7 +43,7 @@
     "access": "public"
   },
   "scripts": {
-    "test": "node --test test/core.test.js"
+    "test": "node --test test/core.test.js test/merkle-sha256.test.js"
   },
   "engines": {
     "node": ">=20.0.0"

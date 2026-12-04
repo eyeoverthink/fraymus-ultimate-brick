@@ -30,3 +30,16 @@ export function merkleRootFnv1a64(bytes: Uint8Array | number[]): {
   root: bigint;
   rootHex: string;
 };
+/** Non-cryptographic FNV-1a 64 checksum tree (same function as merkleRootFnv1a64). */
+export const fnvChecksumTree64: typeof merkleRootFnv1a64;
+/** SHA-256 (FIPS 180-4), synchronous, dependency-free. */
+export function sha256(bytes: Uint8Array | number[]): Uint8Array;
+/** RFC 6962 Merkle Tree Hash over a list of leaves. */
+export function merkleTreeHashSha256(leaves: Array<Uint8Array | number[]>): Uint8Array;
+/** RFC 6962 SHA-256 Merkle root over bytes split into leafSize-byte leaves (default 32). */
+export function merkleRootSha256(bytes: Uint8Array | number[], leafSize?: number): {
+  leafCount: number;
+  leafSize: number;
+  root: Uint8Array;
+  rootHex: string;
+};
