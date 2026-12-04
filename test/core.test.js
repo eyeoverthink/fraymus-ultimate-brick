@@ -79,8 +79,10 @@ test("Java UltimateBrick compiles, passes UltimateBrickTest, and matches JS WASM
   }
 });
 
-test("Repo parity: src/ultimate-brick.js matches docs/ultimate-brick.js", () => {
+test("Repo parity: src/ultimate-brick.js matches docs/ultimate-brick.js", (t) => {
+  const docsPath = path.join(ROOT, "docs", "ultimate-brick.js");
+  if (!fs.existsSync(docsPath)) { t.skip("docs/ not included in published npm tarball"); return; }
   const src = fs.readFileSync(path.join(ROOT, "src", "ultimate-brick.js"), "utf8");
-  const docs = fs.readFileSync(path.join(ROOT, "docs", "ultimate-brick.js"), "utf8");
+  const docs = fs.readFileSync(docsPath, "utf8");
   assert.equal(docs, src);
 });
