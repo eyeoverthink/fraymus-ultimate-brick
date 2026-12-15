@@ -1,3 +1,7 @@
+<!-- status-badge:start -->
+[![Status: Maintained](https://img.shields.io/badge/status-Maintained-blue)](#current-status-dec-14-2026) [![ci.yml](https://github.com/eyeoverthink/fraymus-ultimate-brick/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/eyeoverthink/fraymus-ultimate-brick/actions/workflows/ci.yml)
+<!-- status-badge:end -->
+
 # `@eyeoverthink/fraymus-ultimate-brick`
 
 Hardened Java 17+ (`com.fraymus.metal.UltimateBrick`) and JavaScript ESM bare-metal toolkit, fixing the 4 concrete bugs in the original `UltimateBrick` prototype:
@@ -6,9 +10,9 @@ Hardened Java 17+ (`com.fraymus.metal.UltimateBrick`) and JavaScript ESM bare-me
 ## Current status (Dec 14, 2026)
 
 - **What it is:** A hardened Java 17+ and JavaScript ESM toolkit: lossless glyph codec, bounds-checked x86 mini-VM, Merkle tree and WASM custom-section builder.
-- **Live / maintained:** Live: https://eyeoverthink.github.io/fraymus-ultimate-brick/ (last release 1.0.0).
-- **Just merged:** Nothing in this pass.
-- **Open PRs pending:** #1 (real RFC 6962 SHA-256 Merkle tree, version 1.1.0) passes its tests but conflicts with main in package.json.
+- **Live / maintained:** Live: https://eyeoverthink.github.io/fraymus-ultimate-brick/ (version 1.1.0, not published to npm).
+- **Just merged:** #1, a real RFC 6962 SHA-256 Merkle tree in JS and Java (the FNV tree is now named a checksum).
+- **Open PRs pending:** None.
 <!-- status-2026-12-14:end -->
 
 1. **Lossless 256-Value Variation-Selector Codec:** Uses the full 256-codepoint range (`U+FE00..U+FE0F` = `0..15`, `U+E0100..U+E01EF` = `16..255`) instead of masking `& 0xE7` (which corrupted `0xB8 -> 0xA0` in `MOV EAX, 10`).
