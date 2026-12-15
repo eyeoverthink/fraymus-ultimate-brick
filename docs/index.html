@@ -76,13 +76,13 @@
     <header>
       <div class="eyebrow">com.fraymus.metal • @eyeoverthink/fraymus-ultimate-brick v1.0.0</div>
       <h1>Fraymus UltimateBrick Studio</h1>
-      <p class="subtitle">Lossless 256-codepoint Variation-Selector Codec (0..255) • Bounds-Checked x86 Mini-VM • Spec-Valid WASM Custom-Section Builder • FNV-1a 64 Merkle</p>
+      <p class="subtitle">Lossless 256-codepoint Variation-Selector Codec (0..255) • Bounds-Checked x86 Mini-VM • Spec-Valid WASM Custom-Section Builder • FNV-1a 64 checksum tree (non-cryptographic) • RFC 6962 SHA-256 Merkle</p>
     </header>
 
     <nav class="tabs" role="tablist">
       <button class="tab-btn" role="tab" id="tab-btn-x86" aria-selected="true" data-tab="x86">I. 256-VS Glyph &amp; x86 VM</button>
       <button class="tab-btn" role="tab" id="tab-btn-wasm" aria-selected="false" data-tab="wasm">II. WASM Custom-Section Builder</button>
-      <button class="tab-btn" role="tab" id="tab-btn-merkle" aria-selected="false" data-tab="merkle">III. FNV-1a 64 Merkle &amp; 256-Byte Check</button>
+      <button class="tab-btn" role="tab" id="tab-btn-merkle" aria-selected="false" data-tab="merkle">III. FNV-1a 64 Checksum Tree &amp; 256-Byte Check</button>
     </nav>
 
     <section id="panel-x86" class="panel active" role="tabpanel">
@@ -126,14 +126,14 @@
 
     <section id="panel-merkle" class="panel" role="tabpanel">
       <div class="card">
-        <h3>FNV-1a 64 Merkle Root &amp; Full 256-Byte Codec Audit</h3>
+        <h3>FNV-1a 64 Checksum Tree (non-cryptographic) &amp; Full 256-Byte Codec Audit</h3>
         <div class="row" style="margin-top:0">
-          <button class="btn" id="run-merkle-btn" type="button">Verify All 256 Bytes &amp; FNV-1a 64 Merkle</button>
+          <button class="btn" id="run-merkle-btn" type="button">Verify All 256 Bytes &amp; FNV-1a 64 Checksum</button>
         </div>
         <div class="kpi-grid">
           <div class="kpi"><div class="k">0..255 Bijection</div><div class="v" id="vs-256">—</div></div>
           <div class="kpi"><div class="k">WASM Leaf Count (8B)</div><div class="v" id="merkle-leaves">—</div></div>
-          <div class="kpi"><div class="k">FNV-1a 64 Merkle Root</div><div class="v" id="merkle-root">—</div></div>
+          <div class="kpi"><div class="k">FNV-1a 64 Checksum Root</div><div class="v" id="merkle-root">—</div></div>
         </div>
       </div>
     </section>

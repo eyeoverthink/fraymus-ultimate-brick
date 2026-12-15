@@ -37,6 +37,26 @@ public class UltimateBrickTest {
             throw new AssertionError("Merkle parent must not be commutative");
         }
 
+        // 5. RFC 6962 Merkle Tree Hash: Certificate Transparency 8-leaf vector
+        String[] ct = {"", "00", "10", "2021", "3031", "40414243", "5051525354555657", "606162636465666768696a6b6c6d6e6f"};
+        java.util.List<byte[]> ctLeaves = new java.util.ArrayList<>();
+        for (String h : ct) {
+            byte[] b = new byte[h.length() / 2];
+            for (int i = 0; i < b.length; i++) b[i] = (byte) Integer.parseInt(h.substring(2 * i, 2 * i + 2), 16);
+            ctLeaves.add(b);
+        }
+        String ctRoot = UltimateBrick.FaceRoundtrip.DNA.hex(UltimateBrick.FaceRoundtrip.DNA.merkleTreeHash(ctLeaves));
+        if (!ctRoot.equals("5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328")) {
+            throw new AssertionError("RFC 6962 root mismatch: " + ctRoot);
+        }
+
+        // 6. execute() accepts an Integer seed (it used to throw ClassCastException)
+        Map<String, Object> intOpts = new HashMap<>();
+        intOpts.put("seed", 7);
+        if (UltimateBrick.execute("x", intOpts).seed != 7L) {
+            throw new AssertionError("Integer seed not honoured");
+        }
+
         System.out.println("ALL_JAVA_TESTS_PASS wasmBytes=" + rr.wasm.length);
     }
 }

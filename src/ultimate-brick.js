@@ -3,7 +3,8 @@
  * - Lossless 256-value Variation-Selector codec (U+FE00..U+FE0F + U+E0100..U+E01EF)
  * - Bounds-checked Ring0 x86-32 mini VM
  * - Spec-valid WebAssembly 1.0 builder with ULEB128 custom sections
- * - Unsigned 64-bit FNV-1a Merkle root over 8-byte words
+ * - Unsigned 64-bit FNV-1a checksum tree over 8-byte words (non-cryptographic)
+ * - SHA-256 and RFC 6962 Merkle Tree Hash (byte-identical to the Java class)
  */
 
 const textEncoder = new TextEncoder();
@@ -194,7 +195,10 @@ export function fnv1a64(bytes) {
 
 export function merkleRootFnv1a64(bytes) {
   const arr = bytes instanceof Uint8Array ? bytes : Uint8Array.from(bytes);
-  if (arr.length === 0) return { leafCount: 0, root: fnv1a64(new Uint8Array(0)), rootHex: "" };
+  if (arr.length === 0) {
+    const root = fnv1a64(new Uint8Array(0));
+    return { leafCount: 0, root, rootHex: "0x" + root.toString(16).padStart(16, "0") };
+  }
 
   let level = [];
   for (let i = 0; i < arr.length; i += 8) {
@@ -223,4 +227,125 @@ export function merkleRootFnv1a64(bytes) {
     root: level[0],
     rootHex: "0x" + level[0].toString(16).padStart(16, "0")
   };
+}
+
+/**
+ * Non-cryptographic FNV-1a 64 checksum tree over 8-byte words (the tree above,
+ * under a name that says what it is). FNV-1a is not collision-resistant and this
+ * tree repeats the last node of an odd level, so different inputs can share a
+ * root (for example 24 bytes and the same 24 bytes plus a copy of bytes 16..23).
+ * Use it to notice accidental changes, never as proof that data was not edited;
+ * use merkleRootSha256 for that.
+ */
+export const fnvChecksumTree64 = merkleRootFnv1a64;
+
+const SHA256_K = new Uint32Array([
+  0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+  0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+  0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+  0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+  0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+  0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+  0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+  0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+]);
+
+/**
+ * SHA-256 (FIPS 180-4), synchronous and dependency-free so it runs in Node and
+ * browsers alike. Tested against node:crypto.
+ * @param {Uint8Array|number[]} bytes
+ * @returns {Uint8Array} 32-byte digest
+ */
+export function sha256(bytes) {
+  const msg = bytes instanceof Uint8Array ? bytes : Uint8Array.from(bytes);
+  const bitLen = msg.length * 8;
+  const padded = new Uint8Array(((msg.length + 9 + 63) >> 6) << 6);
+  padded.set(msg);
+  padded[msg.length] = 0x80;
+  const dv = new DataView(padded.buffer);
+  dv.setUint32(padded.length - 8, Math.floor(bitLen / 0x100000000));
+  dv.setUint32(padded.length - 4, bitLen >>> 0);
+  const H = new Uint32Array([
+    0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19
+  ]);
+  const W = new Uint32Array(64);
+  const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+  for (let off = 0; off < padded.length; off += 64) {
+    for (let t = 0; t < 16; t++) W[t] = dv.getUint32(off + t * 4);
+    for (let t = 16; t < 64; t++) {
+      const s0 = rotr(W[t - 15], 7) ^ rotr(W[t - 15], 18) ^ (W[t - 15] >>> 3);
+      const s1 = rotr(W[t - 2], 17) ^ rotr(W[t - 2], 19) ^ (W[t - 2] >>> 10);
+      W[t] = (W[t - 16] + s0 + W[t - 7] + s1) >>> 0;
+    }
+    let a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+    for (let t = 0; t < 64; t++) {
+      const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+      const ch = (e & f) ^ (~e & g);
+      const t1 = (h + S1 + ch + SHA256_K[t] + W[t]) >>> 0;
+      const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const t2 = (S0 + maj) >>> 0;
+      h = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+    }
+    H[0] = (H[0] + a) >>> 0; H[1] = (H[1] + b) >>> 0; H[2] = (H[2] + c) >>> 0; H[3] = (H[3] + d) >>> 0;
+    H[4] = (H[4] + e) >>> 0; H[5] = (H[5] + f) >>> 0; H[6] = (H[6] + g) >>> 0; H[7] = (H[7] + h) >>> 0;
+  }
+  const out = new Uint8Array(32);
+  const ov = new DataView(out.buffer);
+  for (let i = 0; i < 8; i++) ov.setUint32(i * 4, H[i]);
+  return out;
+}
+
+const toHex = (u8) => Array.from(u8, (b) => b.toString(16).padStart(2, "0")).join("");
+
+/**
+ * RFC 6962 Merkle Tree Hash over a list of leaves (section 2.1):
+ * leaf = SHA-256(0x00 || data), node = SHA-256(0x01 || left || right), the tree
+ * is split at the largest power of two below n, so an odd node is carried up
+ * instead of being paired with a copy of itself. Empty list = SHA-256("").
+ * @param {Array<Uint8Array|number[]>} leaves
+ * @returns {Uint8Array} 32-byte root
+ */
+export function merkleTreeHashSha256(leaves) {
+  const hashLeaf = (data) => {
+    const d = data instanceof Uint8Array ? data : Uint8Array.from(data);
+    const buf = new Uint8Array(1 + d.length);
+    buf[0] = 0x00;
+    buf.set(d, 1);
+    return sha256(buf);
+  };
+  const hashNode = (l, r) => {
+    const buf = new Uint8Array(65);
+    buf[0] = 0x01;
+    buf.set(l, 1);
+    buf.set(r, 33);
+    return sha256(buf);
+  };
+  if (leaves.length === 0) return sha256(new Uint8Array(0));
+  let level = leaves.map(hashLeaf);
+  // Bottom-up form of the RFC 6962 recursion: pair left to right, carry an odd last node up unchanged.
+  while (level.length > 1) {
+    const next = [];
+    for (let i = 0; i + 1 < level.length; i += 2) next.push(hashNode(level[i], level[i + 1]));
+    if (level.length % 2 === 1) next.push(level[level.length - 1]);
+    level = next;
+  }
+  return level[0];
+}
+
+/**
+ * RFC 6962 SHA-256 Merkle root over `bytes` split into `leafSize`-byte leaves
+ * (the last leaf may be shorter). Byte-identical to Java
+ * UltimateBrick.FaceRoundtrip.DNA.merkleRootSha256(data, leafSize).
+ * @param {Uint8Array|number[]} bytes
+ * @param {number} [leafSize=32]
+ * @returns {{ leafCount: number, leafSize: number, root: Uint8Array, rootHex: string }}
+ */
+export function merkleRootSha256(bytes, leafSize = 32) {
+  if (!Number.isInteger(leafSize) || leafSize < 1) throw new RangeError(`leafSize must be a positive integer, got ${leafSize}`);
+  const arr = bytes instanceof Uint8Array ? bytes : Uint8Array.from(bytes);
+  const leaves = [];
+  for (let i = 0; i < arr.length; i += leafSize) leaves.push(arr.subarray(i, Math.min(arr.length, i + leafSize)));
+  const root = merkleTreeHashSha256(leaves);
+  return { leafCount: leaves.length, leafSize, root, rootHex: toHex(root) };
 }
